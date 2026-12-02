@@ -63,3 +63,16 @@ details[open] > summary { margin-bottom: .85rem; }
 .activity-list { padding: 0; margin: 1rem 0 0; list-style: none; }
 .activity-list li { display: flex; justify-content: space-between; align-items: start; gap: .65rem; flex-wrap: wrap; border-top: 1px solid var(--border); padding: .75rem 0; }
 .activity-list p { margin: .25rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dashboard-metrics, .dashboard-grid { display: grid; gap: 1rem; margin: 0; }
+.dashboard-metrics { grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); }
+.dashboard-grid { grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); }
+.dashboard-grid > section { min-width: 0; }
+.metric dt, .dashboard-list span, .dashboard-list time { color: var(--muted); }
+.metric dd { margin: .35rem 0 0; font-size: clamp(1.65rem, 3vw, 2.15rem); font-weight: 730; font-variant-numeric: tabular-nums; }
+.chart { position: relative; height: 15rem; }
+.count-list { margin: 0; }
+.count-list > div { display: flex; justify-content: space-between; gap: .75rem; padding: .6rem 0; }
+.count-list > div + div, .dashboard-list li + li { border-top: 1px solid var(--border); }
+.count-list dd { margin: 0; font-weight: 650; }
+.dashboard-list { list-style: none; margin: 0; padding: 0; }
+.dashboard-list li { display: grid; gap: .35rem; padding: .7rem 0; }

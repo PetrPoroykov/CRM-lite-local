@@ -6,20 +6,12 @@ import { getStages, listFilters, listRecords, type SearchParams } from "@/lib/re
 
 export const dynamic = "force-dynamic";
 
-const sections = new Map([
-  ["dashboard", "Дашборд"],
-]);
-
 export default async function Section({ params, searchParams }: {
   params: Promise<{ section: string }>;
   searchParams: Promise<SearchParams>;
 }) {
   const { section } = await params;
-  if (!isEntity(section)) {
-    const title = sections.get(section);
-    if (!title) notFound();
-    return <h1>{title}</h1>;
-  }
+  if (!isEntity(section)) notFound();
   const stages = section === "opportunities" ? await getStages() : [];
   const filters = listFilters(section, await searchParams, stages);
   const rows = await listRecords(section, filters);

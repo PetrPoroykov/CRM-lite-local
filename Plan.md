@@ -10,10 +10,10 @@
 
 - **Frontend.** Инициализировать Next.js с React и TypeScript. Создать общую навигацию и маршруты для лидов, компаний, контактов, сделок, воронки и дашборда. Содержимое маршрутов добавляется в следующих фазах.
 - **Backend.** Настроить npm, lock-файл и скрипт `dev`. Зафиксировать в `package.json` версии `prisma` и `@prisma/client` как `6.19.3`, `chart.js` как `4.5.1` и `react-chartjs-2` как `5.3.1`, без диапазонов. Добавить Zod. Подготовить серверный модуль со стандартным Prisma Client. Исключить `@prisma/adapter-pg`, `PrismaPg` и `prisma.config.ts`.
-- **Database.** Добавить `compose.yaml` с PostgreSQL 16, сервисом `db`, постоянным томом и портом на `127.0.0.1:5432`. Использовать роль `crm`, `POSTGRES_PASSWORD` из корневого `.env` и `POSTGRES_DB=crm_lite`. При инициализации тома PostgreSQL создаёт основную БД. Отдельную `crm_lite_shadow` создать командой из README. Передать `DATABASE_URL` и `SHADOW_DATABASE_URL` через `env(...)` в datasource файла `prisma/schema.prisma`.
+- **Database.** Добавить `compose.yaml` с PostgreSQL 16, сервисом `db`, постоянным томом и портом на `127.0.0.1:55432`. Использовать роль `crm`, `POSTGRES_PASSWORD` из корневого `.env` и `POSTGRES_DB=crm_lite`. При инициализации тома PostgreSQL создаёт основную БД. Отдельную `crm_lite_shadow` создать командой из README. Передать `DATABASE_URL` и `SHADOW_DATABASE_URL` через `env(...)` в datasource файла `prisma/schema.prisma`.
 - **Приёмка.** На чистом томе `pg_isready` сообщает о готовности, обе БД существуют и разделены. `npm ci` устанавливает версии из lock-файла, `npm run dev` открывает стартовую страницу. `git check-ignore -v -- .env` показывает правило, `git ls-files -- .env` пуст, а `.env.example` доступен для добавления в Git и содержит только заполнители.
 
-- [ ] Фаза 1 проверена.
+- [x] Фаза 1 проверена.
 
 ## 2. Модель данных, миграция и seed
 

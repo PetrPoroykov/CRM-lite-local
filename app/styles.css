@@ -51,3 +51,12 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 summary { cursor: pointer; font-weight: 650; }
 details[open] > summary { margin-bottom: .85rem; }
 .check-field { display: flex; gap: .5rem; align-items: center; }
+.pipeline { display: grid; grid-template-columns: repeat(5, minmax(13.5rem, 1fr)); overflow-x: auto; gap: .75rem; padding-bottom: .5rem; }
+.pipeline-column { min-width: 0; display: grid; align-content: start; gap: .65rem; padding: .65rem; border-radius: .65rem; background: #e7edf2; }
+.column-heading { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.column-heading h2 { margin: 0; font-size: .98rem; }
+.column-heading span { border-radius: 1rem; padding: .12rem .48rem; background: white; font-variant-numeric: tabular-nums; }
+.deal-card { padding: .75rem; border-radius: .45rem; background: white; border: 1px solid var(--border); overflow-wrap: anywhere; }
+.deal-card h3, .deal-card p { margin: 0 0 .45rem; }
+.deal-card h3 { font-size: .98rem; }
+.deal-action { padding-top: .35rem; border-top: 1px solid var(--border); font-size: .9rem; }

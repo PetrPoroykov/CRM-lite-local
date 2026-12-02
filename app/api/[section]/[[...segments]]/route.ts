@@ -1,7 +1,7 @@
 import { convertLead } from "@/lib/conversion";
 import { isEntity } from "@/lib/entities";
 import { handleError, readJson, RequestError } from "@/lib/http";
-import { deleteRecord, idSchema, saveRecord } from "@/lib/records";
+import { deleteRecord, idSchema, moveDeal, saveRecord } from "@/lib/records";
 
 type Context = { params: Promise<{ section: string; segments?: string[] }> };
 
@@ -21,6 +21,11 @@ export async function POST(request: Request, { params }: Context) {
 export async function PATCH(request: Request, { params }: Context) {
   try {
     const { section, segments } = await params;
+    if (section === "opportunities" && segments?.length === 2 && segments[1] === "stage") {
+      const id = idSchema.parse(segments[0]);
+      await moveDeal(id, await readJson(request));
+      return Response.json({ id });
+    }
     if (!isEntity(section) || segments?.length !== 1) throw new RequestError("Маршрут не найден.", 404);
     const id = idSchema.parse(segments[0]);
     await saveRecord(section, await readJson(request), id);

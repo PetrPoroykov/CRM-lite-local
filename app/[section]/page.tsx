@@ -8,7 +8,6 @@ export const dynamic = "force-dynamic";
 
 const sections = new Map([
   ["dashboard", "Дашборд"],
-  ["pipeline", "Воронка"],
 ]);
 
 export default async function Section({ params, searchParams }: {

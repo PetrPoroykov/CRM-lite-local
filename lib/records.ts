@@ -29,10 +29,17 @@ const opportunitySchema = z.object({
   title: titleSchema, accountId: idSchema, contactId: optionalId, stageCode: idSchema,
   amount: amountSchema, lostReason: optionalText,
 });
+const transitionSchema = z.object({
+  stageCode: idSchema,
+  contactId: optionalId.optional(),
+  amount: amountSchema.optional(),
+  lostReason: optionalText.optional(),
+  updatedAt: z.iso.datetime().optional(),
+});
 
 type DealFields = Pick<z.output<typeof opportunitySchema>, "accountId" | "contactId" | "stageCode" | "amount" | "lostReason">;
 
-export async function checkDeal(fields: DealFields) {
+async function checkDeal(fields: DealFields) {
   const [stage, account, contact] = await Promise.all([
     db.stage.findUnique({ where: { code: fields.stageCode } }),
     db.account.findUnique({ where: { id: fields.accountId }, select: { id: true } }),
@@ -50,6 +57,26 @@ export async function checkDeal(fields: DealFields) {
   if (stage?.status === "lost" && !fields.lostReason) errors.lostReason = "Укажите причину проигрыша.";
   if (Object.keys(errors).length) throw new RequestError("Проверьте данные сделки.", 400, errors);
   return { ...fields, lostReason: stage?.status === "lost" ? fields.lostReason : null };
+}
+
+export async function moveDeal(id: string, input: unknown) {
+  const change = transitionSchema.parse(input);
+  const current = await db.opportunity.findUnique({ where: { id } });
+  if (!current) throw new RequestError("Сделка не найдена.", 404);
+  const conflict = new RequestError("Сделка уже изменилась. Обновите воронку.", 409);
+  if (change.updatedAt && change.updatedAt !== current.updatedAt.toISOString()) throw conflict;
+  const data = await checkDeal({
+    accountId: current.accountId,
+    stageCode: change.stageCode,
+    contactId: change.contactId === undefined ? current.contactId : change.contactId,
+    amount: change.amount === undefined ? current.amount?.toString() ?? null : change.amount,
+    lostReason: change.lostReason === undefined ? current.lostReason : change.lostReason,
+  });
+  const updated = await db.opportunity.updateMany({
+    where: { id, updatedAt: current.updatedAt, stageCode: current.stageCode },
+    data,
+  });
+  if (!updated.count) throw conflict;
 }
 
 export async function saveRecord(entity: Entity, input: unknown, id?: string) {

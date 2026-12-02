@@ -34,8 +34,8 @@ export function FieldControl({
   );
 }
 
-export function RecordForm({ entity, id, values, choices }: {
-  entity: Entity; id?: string; values: Values; choices: Choices;
+export function RecordForm({ entity, id, values, choices, inline = false }: {
+  entity: Entity; id?: string; values: Values; choices: Choices; inline?: boolean;
 }) {
   const router = useRouter();
   const [accountId, setAccountId] = useState(values.accountId ?? "");
@@ -48,8 +48,17 @@ export function RecordForm({ entity, id, values, choices }: {
 
   return (
     <MutationForm endpoint={id ? `/api/${entity}/${id}` : `/api/${entity}`} method={id ? "PATCH" : "POST"}
-      submitLabel={id ? "Сохранить" : "Создать"} className="panel form-stack"
-      onSuccess={(result) => { router.push(`/${entity}/${result.id ?? id}`); router.refresh(); }}>
+      submitLabel={id ? "Сохранить" : "Создать"} className={inline ? "form-stack" : "panel form-stack"}
+      reset={inline}
+      onSuccess={(result) => {
+        if (inline) {
+          setAccountId(values.accountId ?? "");
+          setStageCode(values.stageCode ?? "");
+        } else {
+          router.push(`/${entity}/${result.id ?? id}`);
+        }
+        router.refresh();
+      }}>
       {(errors) => recordFields[entity].map((field) => {
         const { name } = field;
         if (name === "status" && values.status === "converted") {

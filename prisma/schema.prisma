@@ -7,3 +7,129 @@ datasource db {
   url               = env("DATABASE_URL")
   shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
 }
+
+enum LeadSource {
+  site
+  email
+  phone
+  referral
+  manual
+}
+
+enum LeadStatus {
+  new
+  qualified
+  converted
+  rejected
+}
+
+enum OpportunityStatus {
+  open
+  won
+  lost
+}
+
+enum ActivityType {
+  note
+  task
+}
+
+model Lead {
+  id          String     @id @default(cuid())
+  title       String
+  source      LeadSource
+  status      LeadStatus @default(new)
+  budget      String?
+  venue       String?
+  timeline    String?
+  workFormat  String?
+  companyName String?
+  contactName String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  convertedAccountId     String?
+  convertedContactId     String?
+  convertedOpportunityId String?
+  convertedAccount       Account?     @relation(fields: [convertedAccountId], references: [id], onDelete: Restrict)
+  convertedContact       Contact?     @relation(fields: [convertedContactId], references: [id], onDelete: Restrict)
+  convertedOpportunity   Opportunity? @relation(fields: [convertedOpportunityId], references: [id], onDelete: Restrict)
+  activities             Activity[]
+
+  @@index([source, status])
+  @@index([status])
+  @@index([createdAt])
+  @@index([convertedAccountId])
+  @@index([convertedContactId])
+  @@index([convertedOpportunityId])
+}
+
+model Account {
+  id             String        @id @default(cuid())
+  name           String
+  notes          String?
+  contacts       Contact[]
+  opportunities  Opportunity[]
+  convertedLeads Lead[]
+}
+
+model Contact {
+  id             String        @id @default(cuid())
+  name           String
+  email          String?
+  phone          String?
+  accountId      String
+  account        Account       @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  opportunities  Opportunity[]
+  convertedLeads Lead[]
+
+  @@unique([id, accountId])
+  @@index([accountId])
+}
+
+model Opportunity {
+  id             String     @id @default(cuid())
+  title          String
+  accountId      String
+  contactId      String?
+  stageCode      String
+  amount         Decimal?   @db.Decimal(14, 2)
+  lostReason     String?
+  updatedAt      DateTime   @updatedAt
+  account        Account    @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  contact        Contact?   @relation(fields: [contactId, accountId], references: [id, accountId], onDelete: Restrict, onUpdate: Restrict)
+  stage          Stage      @relation(fields: [stageCode], references: [code], onDelete: Restrict)
+  activities     Activity[]
+  convertedLeads Lead[]
+
+  @@index([accountId])
+  @@index([contactId, accountId])
+  @@index([stageCode])
+}
+
+model Stage {
+  code          String            @id
+  name          String
+  position      Int               @unique
+  status        OpportunityStatus
+  opportunities Opportunity[]
+
+  @@index([status])
+}
+
+model Activity {
+  id            String       @id @default(cuid())
+  type          ActivityType
+  text          String
+  dueDate       DateTime?    @db.Date
+  done          Boolean?
+  createdAt     DateTime     @default(now())
+  leadId        String?
+  opportunityId String?
+  lead          Lead?        @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  opportunity   Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: Restrict)
+
+  @@index([leadId])
+  @@index([opportunityId])
+  @@index([type, done, dueDate])
+}

@@ -9,6 +9,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit"
   },
+  "prisma": { "seed": "tsx prisma/seed.ts" },
   "dependencies": {
     "@prisma/client": "6.19.3",
     "chart.js": "4.5.1",
@@ -23,6 +24,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "prisma": "6.19.3",
+    "tsx": "4.23.15",
     "typescript": "^5.9.0"
   }
 }

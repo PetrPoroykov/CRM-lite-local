@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DeleteRecord, RecordForm } from "@/app/components/record-form";
 import { RecordDetails } from "@/app/components/record-details";
+import { RelatedRecords } from "@/app/components/related-records";
 import { entities, isEntity } from "@/lib/entities";
 import { findRecord, recordChoices } from "@/lib/records";
 
@@ -38,6 +39,7 @@ export default async function RecordPage({ params }: {
       {editing ? <RecordForm entity={section} id={record?.id} values={values} choices={choices} /> : (
         <>
           <RecordDetails entity={section} values={values} choices={choices} />
+          <RelatedRecords entity={section} id={id} />
           <DeleteRecord entity={section} id={id} />
         </>
       )}

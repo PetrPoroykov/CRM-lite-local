@@ -1,7 +1,7 @@
-import { LeadSource, LeadStatus, type Prisma } from "@prisma/client";
+import { LeadSource, LeadStatus, OpportunityStatus, type Prisma } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { leadStatusLabels, rubles, sourceLabels, type Entity } from "@/lib/entities";
+import { leadStatusLabels, opportunityStatusLabels, rubles, sourceLabels, type Entity } from "@/lib/entities";
 import { RequestError } from "@/lib/http";
 
 export const idSchema = z.string().trim().min(1, "Укажите запись.").max(100);
@@ -115,36 +115,64 @@ export async function findRecord(entity: Entity, id: string) {
 
 export type RecordRow = { id: string; title: string; description?: string };
 
-export async function listRecords(entity: Entity): Promise<RecordRow[]> {
+export type SearchParams = Record<string, string | string[] | undefined>;
+
+const searchQuery = z.string().trim().max(200);
+
+export function listFilters(entity: Entity, params: SearchParams, stages: { code: string }[]) {
+  return {
+    query: entity === "leads" ? undefined : searchQuery.safeParse(params.q).data,
+    source: z.enum(LeadSource).safeParse(params.source).data,
+    leadStatus: z.enum(LeadStatus).safeParse(params.status).data,
+    stageCode: stages.find(({ code }) => code === params.stage)?.code,
+    dealStatus: z.enum(OpportunityStatus).safeParse(params.status).data,
+  };
+}
+
+export async function listRecords(entity: Entity, filters: ReturnType<typeof listFilters>): Promise<RecordRow[]> {
+  const query = filters.query?.replace(/[\\%_]/g, "\\$&");
+  const textMatch = query ? { contains: query, mode: "insensitive" as const } : undefined;
   switch (entity) {
     case "leads": {
-      const leads = await db.lead.findMany({ orderBy: [{ createdAt: "desc" }, { id: "asc" }] });
+      const leads = await db.lead.findMany({
+        where: { source: filters.source, status: filters.leadStatus },
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+      });
       return leads.map(({ id, title, source, status }) => ({
         id, title, description: `${sourceLabels[source]} · ${leadStatusLabels[status]}`,
       }));
     }
     case "accounts": {
-      const accounts = await db.account.findMany({ orderBy: [{ name: "asc" }, { id: "asc" }] });
+      const accounts = await db.account.findMany({
+        where: { name: textMatch }, orderBy: [{ name: "asc" }, { id: "asc" }],
+      });
       return accounts.map(({ id, name }) => ({ id, title: name }));
     }
     case "contacts": {
       const contacts = await db.contact.findMany({
+        where: { name: textMatch },
         orderBy: [{ name: "asc" }, { id: "asc" }], include: { account: { select: { name: true } } },
       });
       return contacts.map(({ id, name, account }) => ({ id, title: name, description: account.name }));
     }
     case "opportunities": {
       const opportunities = await db.opportunity.findMany({
-        orderBy: [{ updatedAt: "desc" }, { id: "asc" }], include: { stage: { select: { name: true } } },
+        where: { title: textMatch, stageCode: filters.stageCode, stage: { status: filters.dealStatus } },
+        orderBy: [{ updatedAt: "desc" }, { id: "asc" }], include: { stage: true },
       });
       return opportunities.map(({ id, title, stage, amount }) => ({
-        id, title, description: amount === null ? stage.name : `${stage.name} · ${rubles(amount.toNumber())}`,
+        id, title, description: [stage.name, opportunityStatusLabels[stage.status], amount === null ? null : rubles(amount.toNumber())]
+          .filter(Boolean).join(" · "),
       }));
     }
   }
 }
 
 export const nameSelection = { id: true, name: true } satisfies Prisma.AccountSelect;
+
+export function getStages() {
+  return db.stage.findMany({ orderBy: { position: "asc" } });
+}
 
 export async function recordChoices(entity: Entity) {
   const accountChoices = entity === "contacts" || entity === "opportunities"
@@ -153,7 +181,7 @@ export async function recordChoices(entity: Entity) {
   const [contactChoices, stageChoices] = entity === "opportunities"
     ? await Promise.all([
         db.contact.findMany({ select: { id: true, name: true, accountId: true }, orderBy: { name: "asc" } }),
-        db.stage.findMany({ orderBy: { position: "asc" } }),
+        getStages(),
       ])
     : [[], []];
   return { accountChoices, contactChoices, stageChoices };

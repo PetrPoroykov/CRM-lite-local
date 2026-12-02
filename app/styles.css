@@ -41,3 +41,10 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .form-error { color: #a22537; margin: 0; }
 .details { margin: 0; display: grid; gap: .85rem; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
 .details dd { margin: .3rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.filters { display: flex; align-items: end; gap: .8rem; flex-wrap: wrap; }
+.filters .form-field { flex: 1 0 min(10rem, 100%); }
+.filters a { align-self: center; }
+.related-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); }
+.related-grid:empty { display: none; }
+.related-list { margin: 0; padding-left: 1.2rem; display: grid; gap: .55rem; }
+.muted { color: var(--muted); }

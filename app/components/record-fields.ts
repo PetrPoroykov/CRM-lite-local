@@ -1,3 +1,4 @@
+import type { OpportunityStatus } from "@prisma/client";
 import { leadStatusLabels, sourceLabels, type Entity } from "@/lib/entities";
 
 export type Values = Record<string, string>;
@@ -39,7 +40,7 @@ export const recordFields: Record<Entity, Field[]> = {
 export type Choices = {
   accountChoices: { id: string; name: string }[];
   contactChoices: { id: string; name: string; accountId: string }[];
-  stageChoices: { code: string; name: string; status: string }[];
+  stageChoices: { code: string; name: string; status: OpportunityStatus }[];
 };
 
 function options(labels: Record<string, string>): Option[] {

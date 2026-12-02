@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { Entity } from "@/lib/entities";
 import { MutationForm, type FieldErrors } from "./mutation-form";
 import { fieldOptions, recordFields, type Choices, type Field, type Option, type Values } from "./record-fields";
@@ -13,11 +13,16 @@ export function FieldControl({
   onChange?: (value: string) => void;
 }) {
   const { name, label, required, kind } = field;
+  const id = useId();
+  const errorId = `${id}-error`;
   const message = Object.hasOwn(errors, name) ? errors[name] : undefined;
-  const props = { name, required, "aria-invalid": message ? true : undefined };
+  const props = {
+    id, name, required, "aria-invalid": message ? true : undefined,
+    "aria-describedby": message ? errorId : undefined,
+  };
   return (
-    <label className="form-field">
-      <span>{label}</span>
+    <div className="form-field">
+      <label htmlFor={id}>{label}</label>
       {kind === "select" ? (
         <select {...props} defaultValue={value} onChange={(event) => onChange?.(event.target.value)}>
           <option value="">{required ? "Выберите значение" : "—"}</option>
@@ -29,8 +34,8 @@ export function FieldControl({
         <input {...props} defaultValue={value} type={kind ?? "text"}
           inputMode={name === "amount" ? "decimal" : undefined} maxLength={200} />
       )}
-      {message && <span className="form-error">{message}</span>}
-    </label>
+      {message && <span id={errorId} className="form-error">{message}</span>}
+    </div>
   );
 }
 

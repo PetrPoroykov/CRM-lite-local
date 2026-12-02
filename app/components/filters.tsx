@@ -12,13 +12,13 @@ const searchLabels = {
 function SelectFilter({ name, label, options, value }: {
   name: string; label: string; options: Record<string, string>; value?: string;
 }) {
-  return <label className="form-field">
-    <span>{label}</span>
-    <select name={name} defaultValue={value ?? ""}>
+  return <div className="form-field">
+    <label htmlFor={`filter-${name}`}>{label}</label>
+    <select id={`filter-${name}`} name={name} defaultValue={value ?? ""}>
       <option value="">Все</option>
       {Object.entries(options).map(([key, text]) => <option value={key} key={key}>{text}</option>)}
     </select>
-  </label>;
+  </div>;
 }
 
 export function Filters({ entity, values, stages }: {

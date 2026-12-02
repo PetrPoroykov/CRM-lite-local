@@ -8,7 +8,8 @@ export const idSchema = z.string().trim().min(1, "Укажите запись.")
 export const titleSchema = z.string().trim().min(1, "Заполните поле.").max(200, "Максимум 200 символов.");
 const optionalText = z.string().trim().max(2000, "Максимум 2000 символов.").nullish().transform((value) => value || null);
 const optionalId = z.union([idSchema, z.literal("")]).nullish().transform((value) => value || null);
-const optionalEmail = z.union([z.email("Укажите корректный email."), z.literal("")]).nullish().transform((value) => value || null);
+const optionalEmail = z.string().trim().pipe(z.union([z.email("Укажите корректный email."), z.literal("")]))
+  .nullish().transform((value) => value || null);
 const amountSchema = optionalText.refine(
   (value) => value === null || /^\d{1,12}([.,]\d{1,2})?$/.test(value),
   "Укажите сумму от 0 до 999 999 999 999,99.",

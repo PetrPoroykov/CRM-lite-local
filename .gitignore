@@ -1,0 +1,13 @@
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+
+# Node.js and Next.js output
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+
+# Local diagnostics
+*.log

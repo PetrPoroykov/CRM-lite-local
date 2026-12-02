@@ -1,0 +1,160 @@
+import { LeadSource, LeadStatus, type Prisma } from "@prisma/client";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { leadStatusLabels, rubles, sourceLabels, type Entity } from "@/lib/entities";
+import { RequestError } from "@/lib/http";
+
+export const idSchema = z.string().trim().min(1, "Укажите запись.").max(100);
+export const titleSchema = z.string().trim().min(1, "Заполните поле.").max(200, "Максимум 200 символов.");
+const optionalText = z.string().trim().max(2000, "Максимум 2000 символов.").nullish().transform((value) => value || null);
+const optionalId = z.union([idSchema, z.literal("")]).nullish().transform((value) => value || null);
+const optionalEmail = z.union([z.email("Укажите корректный email."), z.literal("")]).nullish().transform((value) => value || null);
+const amountSchema = optionalText.refine(
+  (value) => value === null || /^\d{1,12}([.,]\d{1,2})?$/.test(value),
+  "Укажите сумму от 0 до 999 999 999 999,99.",
+).transform((value) => value?.replace(",", ".") ?? null);
+
+const leadSchema = z.object({
+  title: titleSchema,
+  source: z.enum(LeadSource, "Выберите источник из списка."),
+  status: z.enum(LeadStatus, "Выберите статус из списка."),
+  budget: optionalText, venue: optionalText, timeline: optionalText, workFormat: optionalText,
+  companyName: optionalText, contactName: optionalText,
+});
+const accountSchema = z.object({ name: titleSchema, notes: optionalText });
+const contactSchema = z.object({
+  name: titleSchema, accountId: idSchema, email: optionalEmail, phone: optionalText,
+});
+const opportunitySchema = z.object({
+  title: titleSchema, accountId: idSchema, contactId: optionalId, stageCode: idSchema,
+  amount: amountSchema, lostReason: optionalText,
+});
+
+type DealFields = Pick<z.output<typeof opportunitySchema>, "accountId" | "contactId" | "stageCode" | "amount" | "lostReason">;
+
+export async function checkDeal(fields: DealFields) {
+  const [stage, account, contact] = await Promise.all([
+    db.stage.findUnique({ where: { code: fields.stageCode } }),
+    db.account.findUnique({ where: { id: fields.accountId }, select: { id: true } }),
+    fields.contactId ? db.contact.findUnique({ where: { id: fields.contactId } }) : null,
+  ]);
+  const errors: Record<string, string> = {};
+  if (!stage) errors.stageCode = "Стадия не найдена.";
+  if (!account) errors.accountId = "Компания не найдена.";
+  if (fields.contactId && contact?.accountId !== fields.accountId) {
+    errors.contactId = "Укажите контакт этой компании.";
+  } else if (stage?.status === "won" && !fields.contactId) {
+    errors.contactId = "Для победы нужен контакт.";
+  }
+  if (stage?.status === "won" && fields.amount === null) errors.amount = "Для победы нужна сумма.";
+  if (stage?.status === "lost" && !fields.lostReason) errors.lostReason = "Укажите причину проигрыша.";
+  if (Object.keys(errors).length) throw new RequestError("Проверьте данные сделки.", 400, errors);
+  return { ...fields, lostReason: stage?.status === "lost" ? fields.lostReason : null };
+}
+
+export async function saveRecord(entity: Entity, input: unknown, id?: string) {
+  switch (entity) {
+    case "leads": {
+      const data = leadSchema.parse(input);
+      if (!id) {
+        if (data.status === "converted") throw new RequestError("Этот статус устанавливается при конвертации.");
+        return db.lead.create({ data });
+      }
+      const statusFilter = data.status === "converted" ? "converted" : { not: "converted" as const };
+      const result = await db.lead.updateMany({ where: { id, status: statusFilter }, data });
+      if (result.count) return { id };
+      if (!(await db.lead.findUnique({ where: { id }, select: { id: true } }))) {
+        throw new RequestError("Лид не найден.", 404);
+      }
+      throw new RequestError("Статус «Обработан» меняется только при конвертации. Обновите карточку.", 409);
+    }
+    case "accounts": {
+      const data = accountSchema.parse(input);
+      return id ? db.account.update({ where: { id }, data }) : db.account.create({ data });
+    }
+    case "contacts": {
+      const data = contactSchema.parse(input);
+      if (!(await db.account.findUnique({ where: { id: data.accountId }, select: { id: true } }))) {
+        throw new RequestError("Проверьте компанию контакта.", 400, { accountId: "Компания не найдена." });
+      }
+      if (!id) return db.contact.create({ data });
+      const result = await db.contact.updateMany({
+        where: { id, OR: [{ accountId: data.accountId }, { convertedLeads: { none: {} } }] }, data,
+      });
+      if (result.count) return { id };
+      if (!(await db.contact.findUnique({ where: { id }, select: { id: true } }))) {
+        throw new RequestError("Контакт не найден.", 404);
+      }
+      throw new RequestError("Контакт связан с результатом конвертации лида.", 409);
+    }
+    case "opportunities": {
+      const { title, ...fields } = opportunitySchema.parse(input);
+      const data = { title, ...(await checkDeal(fields)) };
+      return id ? db.opportunity.update({ where: { id }, data }) : db.opportunity.create({ data });
+    }
+  }
+}
+
+export async function deleteRecord(entity: Entity, id: string) {
+  switch (entity) {
+    case "leads": return db.lead.delete({ where: { id } });
+    case "accounts": return db.account.delete({ where: { id } });
+    case "contacts": return db.contact.delete({ where: { id } });
+    case "opportunities": return db.opportunity.delete({ where: { id } });
+  }
+}
+
+export async function findRecord(entity: Entity, id: string) {
+  switch (entity) {
+    case "leads": return db.lead.findUnique({ where: { id } });
+    case "accounts": return db.account.findUnique({ where: { id } });
+    case "contacts": return db.contact.findUnique({ where: { id } });
+    case "opportunities": return db.opportunity.findUnique({ where: { id } });
+  }
+}
+
+export type RecordRow = { id: string; title: string; description?: string };
+
+export async function listRecords(entity: Entity): Promise<RecordRow[]> {
+  switch (entity) {
+    case "leads": {
+      const leads = await db.lead.findMany({ orderBy: [{ createdAt: "desc" }, { id: "asc" }] });
+      return leads.map(({ id, title, source, status }) => ({
+        id, title, description: `${sourceLabels[source]} · ${leadStatusLabels[status]}`,
+      }));
+    }
+    case "accounts": {
+      const accounts = await db.account.findMany({ orderBy: [{ name: "asc" }, { id: "asc" }] });
+      return accounts.map(({ id, name }) => ({ id, title: name }));
+    }
+    case "contacts": {
+      const contacts = await db.contact.findMany({
+        orderBy: [{ name: "asc" }, { id: "asc" }], include: { account: { select: { name: true } } },
+      });
+      return contacts.map(({ id, name, account }) => ({ id, title: name, description: account.name }));
+    }
+    case "opportunities": {
+      const opportunities = await db.opportunity.findMany({
+        orderBy: [{ updatedAt: "desc" }, { id: "asc" }], include: { stage: { select: { name: true } } },
+      });
+      return opportunities.map(({ id, title, stage, amount }) => ({
+        id, title, description: amount === null ? stage.name : `${stage.name} · ${rubles(amount.toNumber())}`,
+      }));
+    }
+  }
+}
+
+export const nameSelection = { id: true, name: true } satisfies Prisma.AccountSelect;
+
+export async function recordChoices(entity: Entity) {
+  const accountChoices = entity === "contacts" || entity === "opportunities"
+    ? await db.account.findMany({ select: nameSelection, orderBy: { name: "asc" } })
+    : [];
+  const [contactChoices, stageChoices] = entity === "opportunities"
+    ? await Promise.all([
+        db.contact.findMany({ select: { id: true, name: true, accountId: true }, orderBy: { name: "asc" } }),
+        db.stage.findMany({ orderBy: { position: "asc" } }),
+      ])
+    : [[], []];
+  return { accountChoices, contactChoices, stageChoices };
+}

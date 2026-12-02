@@ -24,3 +24,20 @@ p { line-height: 1.55; }
 .panel { background: var(--surface); border: 1px solid var(--border); border-radius: .8rem; padding: clamp(1rem, 3vw, 1.6rem); }
 .button { display: inline-block; border: 1px solid var(--accent); border-radius: .4rem; background: var(--accent); padding: .55rem .85rem; color: white; text-decoration: none; cursor: pointer; }
 .button:disabled { opacity: .6; cursor: wait; }
+.button.danger { background: #a22537; border-color: #a22537; }
+.page-stack { display: grid; gap: 1.25rem; }
+.page-heading { display: flex; gap: .8rem 1.5rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.page-heading h1 { margin: .3rem 0 0; }
+.record-list { margin: 0; padding-block: .35rem; list-style: none; }
+.record-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; padding: .8rem 0; }
+.record-list li + li { border-top: 1px solid var(--border); }
+.record-list span, .details dt { color: var(--muted); }
+.form-stack { display: grid; gap: .9rem; justify-items: start; }
+.form-field { display: grid; gap: .35rem; width: min(100%, 34rem); }
+.form-field > span:first-child { font-weight: 600; }
+input, textarea, select { color: var(--text); background: white; border: 1px solid var(--border); border-radius: .4rem; padding: .55rem .65rem; min-width: 0; }
+input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+[aria-invalid=true] { border-color: #a22537; }
+.form-error { color: #a22537; margin: 0; }
+.details { margin: 0; display: grid; gap: .85rem; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
+.details dd { margin: .3rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }

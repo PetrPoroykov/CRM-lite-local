@@ -60,3 +60,6 @@ details[open] > summary { margin-bottom: .85rem; }
 .deal-card h3, .deal-card p { margin: 0 0 .45rem; }
 .deal-card h3 { font-size: .98rem; }
 .deal-action { padding-top: .35rem; border-top: 1px solid var(--border); font-size: .9rem; }
+.activity-list { padding: 0; margin: 1rem 0 0; list-style: none; }
+.activity-list li { display: flex; justify-content: space-between; align-items: start; gap: .65rem; flex-wrap: wrap; border-top: 1px solid var(--border); padding: .75rem 0; }
+.activity-list p { margin: .25rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }

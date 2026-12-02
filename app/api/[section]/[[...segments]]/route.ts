@@ -1,4 +1,5 @@
 import { convertLead } from "@/lib/conversion";
+import { createActivity, setTaskDone } from "@/lib/activities";
 import { isEntity } from "@/lib/entities";
 import { handleError, readJson, RequestError } from "@/lib/http";
 import { deleteRecord, idSchema, moveDeal, saveRecord } from "@/lib/records";
@@ -8,6 +9,9 @@ type Context = { params: Promise<{ section: string; segments?: string[] }> };
 export async function POST(request: Request, { params }: Context) {
   try {
     const { section, segments } = await params;
+    if ((section === "leads" || section === "opportunities") && segments?.length === 2 && segments[1] === "activities") {
+      return Response.json(await createActivity(section, idSchema.parse(segments[0]), await readJson(request)), { status: 201 });
+    }
     if (section === "leads" && segments?.length === 2 && segments[1] === "convert") {
       return Response.json(await convertLead(idSchema.parse(segments[0]), await readJson(request)), { status: 201 });
     }
@@ -21,6 +25,11 @@ export async function POST(request: Request, { params }: Context) {
 export async function PATCH(request: Request, { params }: Context) {
   try {
     const { section, segments } = await params;
+    if ((section === "leads" || section === "opportunities") && segments?.length === 3 && segments[1] === "activities") {
+      const activityId = idSchema.parse(segments[2]);
+      await setTaskDone(section, idSchema.parse(segments[0]), activityId, await readJson(request));
+      return Response.json({ id: activityId });
+    }
     if (section === "opportunities" && segments?.length === 2 && segments[1] === "stage") {
       const id = idSchema.parse(segments[0]);
       await moveDeal(id, await readJson(request));

@@ -4,6 +4,7 @@ import { DeleteRecord, RecordForm } from "@/app/components/record-form";
 import { RecordDetails } from "@/app/components/record-details";
 import { RelatedRecords } from "@/app/components/related-records";
 import { LeadConversion } from "@/app/components/lead-conversion";
+import { Activities } from "@/app/components/activities";
 import { entities, isEntity } from "@/lib/entities";
 import { findRecord, recordChoices } from "@/lib/records";
 
@@ -42,6 +43,7 @@ export default async function RecordPage({ params }: {
           <RecordDetails entity={section} values={values} choices={choices} />
           <RelatedRecords entity={section} id={id} />
           {section === "leads" && <LeadConversion id={id} values={values} />}
+          {(section === "leads" || section === "opportunities") && <Activities owner={section} id={id} />}
           <DeleteRecord entity={section} id={id} />
         </>
       )}

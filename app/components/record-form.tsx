@@ -26,7 +26,7 @@ export function FieldControl({
       ) : kind === "textarea" ? (
         <textarea {...props} defaultValue={value} rows={3} maxLength={2000} />
       ) : (
-        <input {...props} defaultValue={value} type={kind === "email" ? "email" : "text"}
+        <input {...props} defaultValue={value} type={kind ?? "text"}
           inputMode={name === "amount" ? "decimal" : undefined} maxLength={200} />
       )}
       {message && <span className="form-error">{message}</span>}

@@ -3,7 +3,7 @@ import { leadStatusLabels, sourceLabels, type Entity } from "@/lib/entities";
 
 export type Values = Record<string, string>;
 export type Option = { value: string; label: string };
-export type Field = { name: string; label: string; required?: boolean; kind?: "text" | "email" | "textarea" | "select" };
+export type Field = { name: string; label: string; required?: boolean; kind?: "text" | "email" | "date" | "textarea" | "select" };
 
 export const recordFields: Record<Entity, Field[]> = {
   leads: [

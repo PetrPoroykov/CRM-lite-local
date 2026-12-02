@@ -1,3 +1,4 @@
+import { convertLead } from "@/lib/conversion";
 import { isEntity } from "@/lib/entities";
 import { handleError, readJson, RequestError } from "@/lib/http";
 import { deleteRecord, idSchema, saveRecord } from "@/lib/records";
@@ -7,6 +8,9 @@ type Context = { params: Promise<{ section: string; segments?: string[] }> };
 export async function POST(request: Request, { params }: Context) {
   try {
     const { section, segments } = await params;
+    if (section === "leads" && segments?.length === 2 && segments[1] === "convert") {
+      return Response.json(await convertLead(idSchema.parse(segments[0]), await readJson(request)), { status: 201 });
+    }
     if (!isEntity(section) || segments?.length) throw new RequestError("Маршрут не найден.", 404);
     return Response.json({ id: (await saveRecord(section, await readJson(request))).id }, { status: 201 });
   } catch (error) {

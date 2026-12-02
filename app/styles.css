@@ -48,3 +48,6 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .related-grid:empty { display: none; }
 .related-list { margin: 0; padding-left: 1.2rem; display: grid; gap: .55rem; }
 .muted { color: var(--muted); }
+summary { cursor: pointer; font-weight: 650; }
+details[open] > summary { margin-bottom: .85rem; }
+.check-field { display: flex; gap: .5rem; align-items: center; }
